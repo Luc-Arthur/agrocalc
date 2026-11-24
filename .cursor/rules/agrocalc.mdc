@@ -1,0 +1,33 @@
+---
+description: Règles permanentes d'AgroCalc (interface, code, IA, secrets, mobile)
+alwaysApply: true
+---
+
+# AgroCalc : règles du projet
+
+## Interface en français, design « Caderneta »
+- Tout le texte visible est en français.
+- Utiliser uniquement les tokens et les classes de `src/style.css` :
+  - tokens : `--paper`, `--paper-2`, `--grid`, `--ink`, `--ink-2`, `--line`, `--marker`, `--on-marker`, `--pencil`, `--danger`, via les classes Tailwind correspondantes (`bg-paper`, `text-ink`, `border-line`…) ou `var(--…)` dans les SVG ;
+  - classes : `panel`, `kicker`, `mono`, `chip-btn`, `result-row`, `note`, `highlight`, `idx`, `unit-chip`, `formula-line`, `icon`, `icon-btn`, `page-grid`.
+- Aucune couleur en dur : pas de `#hex`, `rgb()`, ni de couleur Tailwind de palette (`bg-blue-500`…). Le mode sombre repose entièrement sur les tokens.
+- Le surligneur (`highlight`, `bg-marker`) est réservé au chiffre qui compte.
+
+## Code
+- Vue 3 Composition API (`<script setup lang="ts">`) et TypeScript.
+- Composants des calculateurs dans `src/components/calc/`.
+- Toute logique (calcul, lecture de saisie, validation, formatage) vit dans un module `.ts` pur et a ses tests Vitest (`*.test.ts` à côté du module).
+
+## L'IA ne calcule jamais une dose
+- Les chiffres (doses, quantités, durées, conversions) viennent toujours des fonctions de `src/calculs/`.
+- L'IA explique un résultat déjà calculé ou extrait des valeurs d'un texte ou d'une analyse de sol, c'est tout. Les valeurs extraites passent ensuite par les fonctions de `verifier…` et de `calculer…`.
+- Une réponse de l'IA n'affiche jamais un chiffre de dose qui ne sort pas de `src/calculs/`.
+
+## Aucun secret dans le dépôt
+- Aucune clé d'API dans le front : tout ce qui est dans `src/` est public une fois publié sur GitHub Pages.
+- Aucune clé dans un fichier commité. Les secrets vont dans `.env`, `.env.*` ou `.dev.vars` (en local) et dans les secrets du service qui les utilise (en production).
+- `.env`, `.env.*`, `.dev.vars` et `worker/.dev.vars` doivent rester dans `.gitignore`.
+
+## Mobile d'abord
+- Concevoir pour le téléphone, puis élargir avec `lg:` / `xl:`.
+- Aucun débordement horizontal : grilles en `grid-cols-1` par défaut, `min-w-0` sur les enfants de grille et de flex qui contiennent du texte ou des champs, `[overflow-wrap:anywhere]` sur les formules longues.

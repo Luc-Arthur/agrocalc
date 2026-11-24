@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets (clés d'API) : jamais commités
+.env
+.env.*
+.dev.vars
+worker/.dev.vars
