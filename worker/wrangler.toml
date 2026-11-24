@@ -1,0 +1,17 @@
+# Relais IA d'AgroCalc : https://developers.cloudflare.com/workers/wrangler/configuration/
+name = "agrocalc-ia"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Valeurs de production, publiques : aucun secret ici.
+# En local, worker/.dev.vars les remplace (voir .dev.vars.example).
+# La clé LLM_API_KEY est un secret : `npx wrangler secret put LLM_API_KEY`.
+[vars]
+LLM_BASE_URL = "https://api.fournisseur.example/v1" # à remplacer : URL de base compatible OpenAI, sans /chat/completions
+LLM_MODEL = "nom-du-modele"                        # à remplacer : modèle du fournisseur
+
+# 10 requêtes par minute et par IP (period : 10 ou 60 secondes)
+[[ratelimits]]
+name = "LIMITEUR"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

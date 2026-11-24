@@ -1,0 +1,7 @@
+# Copiez ce fichier en worker/.dev.vars (ignoré par git) et remplacez les valeurs.
+# En local, ces variables remplacent celles de wrangler.toml.
+
+# FreeLLMAPI en local : adaptez le port, gardez /v1 si votre API l'utilise
+LLM_BASE_URL=http://localhost:PORT/v1
+LLM_MODEL=nom-du-modele
+LLM_API_KEY=remplacez-moi

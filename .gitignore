@@ -28,3 +28,6 @@ dist-ssr
 .env.*
 .dev.vars
 worker/.dev.vars
+
+# Cache local de wrangler
+.wrangler

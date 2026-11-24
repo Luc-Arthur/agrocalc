@@ -33,6 +33,37 @@ npm run dev
 npm test   # tests des formules
 ```
 
+## 🤖 Déployer le relais IA
+
+Le dossier [`worker/`](worker/) contient un Cloudflare Worker qui relaie les demandes d'explication vers un LLM compatible OpenAI. La clé d'API reste dans le Worker : elle n'apparaît ni dans le site, ni dans le dépôt. L'IA explique un résultat déjà calculé, elle ne calcule jamais de dose.
+
+- Route `POST /expliquer`, corps `{ calculateur, donnees, resultat }` (nombres uniquement, 30 clés et 4 Ko au maximum), réponse `{ texte }` ou `{ erreur }`.
+- Appels acceptés seulement depuis `https://luc-arthur.github.io` et `http://localhost:5173`, 10 requêtes par minute et par IP.
+
+**En local**, avec FreeLLMAPI ou tout autre serveur compatible OpenAI :
+
+```bash
+cd worker
+npm install
+cp .dev.vars.example .dev.vars   # renseigner LLM_BASE_URL (http://localhost:…/v1), LLM_MODEL, LLM_API_KEY
+npm run dev                      # relais sur http://localhost:8787
+curl -X POST http://localhost:8787/expliquer \
+  -H "Origin: http://localhost:5173" -H "Content-Type: application/json" \
+  -d '{"calculateur":"chaulage","donnees":{"v1":40,"v2":70,"ctc":10,"prnt":80},"resultat":{"tHa":3.75}}'
+```
+
+**En production** :
+
+```bash
+cd worker
+npx wrangler login                   # connexion au compte Cloudflare
+# renseigner LLM_BASE_URL et LLM_MODEL du fournisseur dans wrangler.toml ([vars])
+npx wrangler secret put LLM_API_KEY  # la clé est demandée au clavier, jamais écrite dans un fichier
+npx wrangler deploy                  # affiche l'URL du relais : https://agrocalc-ia.<compte>.workers.dev
+```
+
+`npm test` (dans `worker/`) lance les tests du relais : validation, CORS, limite de débit, délai et masquage des erreurs.
+
 ## ⚠️ Avertissement
 
 Les résultats sont des estimations à visée pédagogique. Ils ne remplacent pas une analyse de sol ni les recommandations officielles de votre région (par exemple le Manuel de calagem et adubação RS/SC).
