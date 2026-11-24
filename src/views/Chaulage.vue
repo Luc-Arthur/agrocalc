@@ -5,6 +5,7 @@ import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
 import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import JaugeSaturation from '../components/calc/JaugeSaturation.vue'
+import LectureAnalyse from '../components/calc/LectureAnalyse.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { calculerChaulage, verifierChaulage } from '../calculs/chaulage'
 import { formater, formaterCourt, lireNombre } from '../calculs/format'
@@ -13,6 +14,12 @@ import { arrondir } from '../ia/client'
 // Valeurs de départ : un sol acide courant et un calcaire à PRNT 80 %
 const saisie = reactive({ v1: '40', v2: '70', ctc: '10', prnt: '80', surface: '' })
 const cibles = ['50', '60', '70']
+
+// Valeurs lues dans l'analyse de sol, reportées seulement après confirmation de l'utilisateur
+function reprendreAnalyse(valeurs: { v1?: number; ctc?: number }) {
+  if (valeurs.v1 !== undefined) saisie.v1 = formaterCourt(valeurs.v1)
+  if (valeurs.ctc !== undefined) saisie.ctc = formaterCourt(valeurs.ctc)
+}
 
 const donnees = computed(() => ({
   v1: lireNombre(saisie.v1),
@@ -86,6 +93,7 @@ async function copier() {
       <!-- Vos données -->
       <section class="order-3 lg:order-none" aria-labelledby="titre-donnees">
         <h2 id="titre-donnees" class="kicker mb-3">Votre analyse de sol</h2>
+        <LectureAnalyse @utiliser="reprendreAnalyse" />
         <div class="grid grid-cols-1 gap-[18px] lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5">
           <ChampNombre id="v1" v-model="saisie.v1" label="Saturation actuelle (V₁)" unite="%" indication="Ligne « V % » de l'analyse de sol." :erreur="erreurs.v1" />
           <ChampNombre id="ctc" v-model="saisie.ctc" label="CTC à pH 7" unite="cmolc/dm³" indication="Aussi notée « T » sur l'analyse." :erreur="erreurs.ctc" />

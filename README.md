@@ -38,6 +38,7 @@ npm test   # tests des formules
 Le dossier [`worker/`](worker/) contient un Cloudflare Worker qui relaie les demandes d'explication vers un LLM compatible OpenAI. La clé d'API reste dans le Worker : elle n'apparaît ni dans le site, ni dans le dépôt. L'IA explique un résultat déjà calculé, elle ne calcule jamais de dose.
 
 - Route `POST /expliquer`, corps `{ calculateur, donnees, resultat }` (nombres uniquement, 30 clés et 4 Ko au maximum), réponse `{ texte }` ou `{ erreur }`.
+- Route `POST /extraire`, corps `{ texte }` (2 000 caractères au maximum) : repère V % et CTC dans une analyse de sol collée, réponse `{ v1, ctc }`. Une valeur hors plage ou absente du texte devient `null`, et le site demande toujours confirmation avant de remplir les champs.
 - Appels acceptés seulement depuis `https://luc-arthur.github.io` et `http://localhost:5173`, 10 requêtes par minute et par IP.
 
 **En local**, avec FreeLLMAPI ou tout autre serveur compatible OpenAI :

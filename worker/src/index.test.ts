@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { traiter, type Env } from './index'
-import { PROMPT_SYSTEME } from './llm'
+import { PROMPT_EXTRACTION, PROMPT_SYSTEME } from './llm'
 
 const CLE = 'sk-secret-ne-doit-jamais-sortir'
 const ORIGINE = 'https://luc-arthur.github.io'
@@ -110,5 +110,40 @@ describe('relais /expliquer', () => {
     const r = await promesse
     vi.useRealTimers()
     expect(r.status).toBe(504)
+  })
+})
+
+describe('relais /extraire', () => {
+  const analyse = 'CTC pH 7,0 (T) : 12,8 cmolc/dm³\nSaturação por bases (V) : 46,3 %'
+  const corps = (texte: string) => JSON.stringify({ texte })
+
+  it("renvoie { v1, ctc } lus par le LLM, avec le prompt d'extraction", async () => {
+    const fetchLlm = llmRepond({ choices: [{ message: { content: '{"v1": 46.3, "ctc": 12.8}' } }] })
+    const r = await traiter(requete({ chemin: '/extraire', corps: corps(analyse) }), env(), fetchLlm as unknown as typeof fetch)
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ v1: 46.3, ctc: 12.8 })
+    const envoye = JSON.parse((fetchLlm.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(envoye.messages[0]).toEqual({ role: 'system', content: PROMPT_EXTRACTION })
+    expect(envoye.messages[1].content).toBe(analyse)
+  })
+
+  it('remplace par null une valeur que le texte ne contient pas', async () => {
+    const fetchLlm = llmRepond({ choices: [{ message: { content: '{"v1": 70, "ctc": 12.8}' } }] })
+    const r = await traiter(requete({ chemin: '/extraire', corps: corps(analyse) }), env(), fetchLlm as unknown as typeof fetch)
+    expect(await r.json()).toEqual({ v1: null, ctc: 12.8 })
+  })
+
+  it('applique les mêmes règles : origine, limite, texte trop long', async () => {
+    expect((await traiter(requete({ chemin: '/extraire', corps: corps(analyse), origine: 'https://pirate.example' }), env())).status).toBe(403)
+    expect((await traiter(requete({ chemin: '/extraire', corps: corps(analyse) }), env(false))).status).toBe(429)
+    expect((await traiter(requete({ chemin: '/extraire', corps: corps('x'.repeat(2001)) }), env())).status).toBe(400)
+    expect((await traiter(requete({ methode: 'OPTIONS', chemin: '/extraire' }), env())).status).toBe(204)
+  })
+
+  it('masque une erreur du fournisseur', async () => {
+    const fetchLlm = vi.fn(async () => new Response(`quota ${CLE}`, { status: 429 }))
+    const r = await traiter(requete({ chemin: '/extraire', corps: corps(analyse) }), env(), fetchLlm as unknown as typeof fetch)
+    expect(r.status).toBe(502)
+    expect(await r.text()).not.toContain(CLE)
   })
 })

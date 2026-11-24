@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { arrondir, DELAI_MAX_MS, expliquer, MESSAGES, urlIA } from './client'
+import { arrondir, DELAI_MAX_MS, expliquer, extraireAnalyse, MESSAGES, urlIA } from './client'
 
 const URL_IA = 'https://relais.test/'
 const donnees = { v1: 40, v2: 70, ctc: 10, prnt: 80 }
@@ -83,5 +83,39 @@ describe('urlIA et arrondir', () => {
   it('arrondit comme à l\'écran', () => {
     expect(arrondir(64.8259, 1)).toBe(64.8)
     expect(arrondir(16.2, 0)).toBe(16)
+  })
+})
+
+describe('extraireAnalyse', () => {
+  const analyse = 'CTC pH 7,0 (T) : 12,8 cmolc/dm³ — V : 46,3 %'
+
+  it('appelle {VITE_IA_URL}/extraire avec le texte et renvoie les valeurs', async () => {
+    const fetchFn = repond({ v1: 46.3, ctc: 12.8 })
+    expect(await extraireAnalyse(analyse, { url: URL_IA, fetchFn: fetchFn as unknown as typeof fetch })).toEqual({ v1: 46.3, ctc: 12.8 })
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://relais.test/extraire')
+    expect(JSON.parse(init.body as string)).toEqual({ texte: analyse })
+  })
+
+  it("renvoie null pour une valeur absente, hors plage ou qui n'est pas un nombre", async () => {
+    for (const [reponse, attendu] of [
+      [{ v1: null, ctc: null }, { v1: null, ctc: null }],
+      [{ v1: 120, ctc: 0 }, { v1: null, ctc: null }],
+      [{ v1: '46', ctc: 12.8 }, { v1: null, ctc: 12.8 }],
+      [{}, { v1: null, ctc: null }],
+    ] as const) {
+      expect(await extraireAnalyse(analyse, { url: URL_IA, fetchFn: repond(reponse) as unknown as typeof fetch })).toEqual(attendu)
+    }
+  })
+
+  it("reprend les mêmes erreurs que l'explication", async () => {
+    await expect(extraireAnalyse(analyse, { url: URL_IA, fetchFn: repond({ erreur: 'x' }, 429) as unknown as typeof fetch })).rejects.toThrow(MESSAGES.tropDeDemandes)
+    await expect(extraireAnalyse(analyse, { url: URL_IA, fetchFn: repond({ erreur: 'x' }, 502) as unknown as typeof fetch })).rejects.toThrow(MESSAGES.indisponible)
+  })
+
+  it('tronque un texte trop long à 2 000 caractères', async () => {
+    const fetchFn = repond({ v1: null, ctc: null })
+    await extraireAnalyse('a'.repeat(2500), { url: URL_IA, fetchFn: fetchFn as unknown as typeof fetch })
+    expect(JSON.parse((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).texte).toHaveLength(2000)
   })
 })
