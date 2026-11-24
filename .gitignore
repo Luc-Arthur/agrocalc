@@ -26,6 +26,7 @@ dist-ssr
 # Secrets (clés d'API) : jamais commités
 .env
 .env.*
+!.env.example
 .dev.vars
 worker/.dev.vars
 

@@ -3,9 +3,11 @@ import { computed, reactive, ref } from 'vue'
 import Avertissement from '../components/calc/Avertissement.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { formater, lireNombre } from '../calculs/format'
 import { calculerSemis, cultures, verifierSemis, type Culture } from '../calculs/semis'
+import { arrondir } from '../ia/client'
 
 // Les champs gardent le texte saisi (« 300 000 ») ; on le convertit en nombre pour calculer
 const culture = ref<Culture>('soja')
@@ -33,6 +35,18 @@ const donnees = computed(() => ({
 }))
 const erreurs = computed(() => verifierSemis(donnees.value))
 const resultat = computed(() => calculerSemis(donnees.value))
+
+// Pour l'explication IA : les données saisies et le résultat arrondi comme à l'écran
+const resultatIA = computed(() =>
+  resultat.value
+    ? {
+        kgParHectare: arrondir(resultat.value.kgParHectare, 1),
+        grainesParMetre: arrondir(resultat.value.grainesParMetre, 0),
+        plantesParMetre: arrondir(resultat.value.plantesParMetre, 1),
+        partViablePourcent: arrondir(resultat.value.partViable * 100, 1),
+      }
+    : null,
+)
 
 const kg = computed(() => (resultat.value ? formater(resultat.value.kgParHectare, 1) : '—'))
 const graines = computed(() => (resultat.value ? formater(Math.round(resultat.value.grainesParMetre)) : '—'))
@@ -167,6 +181,7 @@ async function partager() {
             Partager
           </button>
         </div>
+        <ExplicationIA class="mt-2" calculateur="semis" :donnees="resultatIA ? donnees : null" :resultat="resultatIA" />
       </section>
       <Avertissement class="hidden lg:flex" />
     </div>

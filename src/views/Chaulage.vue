@@ -3,10 +3,12 @@ import { computed, reactive, ref } from 'vue'
 import Avertissement from '../components/calc/Avertissement.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import JaugeSaturation from '../components/calc/JaugeSaturation.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { calculerChaulage, verifierChaulage } from '../calculs/chaulage'
 import { formater, formaterCourt, lireNombre } from '../calculs/format'
+import { arrondir } from '../ia/client'
 
 // Valeurs de départ : un sol acide courant et un calcaire à PRNT 80 %
 const saisie = reactive({ v1: '40', v2: '70', ctc: '10', prnt: '80', surface: '' })
@@ -27,6 +29,20 @@ const erreurSurface = computed(() =>
 const resultat = computed(() => calculerChaulage(donnees.value))
 const total = computed(() =>
   resultat.value && saisie.surface.trim() !== '' && !erreurSurface.value ? resultat.value.tHa * surface.value : null,
+)
+
+// Pour l'explication IA : les données saisies et le résultat arrondi comme à l'écran
+const donneesIA = computed(() =>
+  resultat.value ? { ...donnees.value, ...(total.value !== null ? { surfaceHa: surface.value } : {}) } : null,
+)
+const resultatIA = computed(() =>
+  resultat.value
+    ? {
+        tHa: arrondir(resultat.value.tHa, 2),
+        tHaPur: arrondir(resultat.value.tHaPur, 2),
+        ...(total.value !== null ? { totalT: arrondir(total.value, 1) } : {}),
+      }
+    : null,
 )
 
 const tHa = computed(() => (resultat.value ? formater(resultat.value.tHa, 2) : '—'))
@@ -144,6 +160,7 @@ async function copier() {
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" /><path d="M15 9V4H4v11h5" /></svg>
           {{ copie ? 'Copié' : 'Copier le résultat' }}
         </button>
+        <ExplicationIA class="mt-2" calculateur="chaulage" :donnees="donneesIA" :resultat="resultatIA" />
       </section>
       <Avertissement class="hidden lg:flex" />
     </div>

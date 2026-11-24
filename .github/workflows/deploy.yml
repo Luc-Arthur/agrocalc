@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # URL publique du relais IA (worker/) ; sans ce secret, le bouton « Expliquer » est masqué
+          VITE_IA_URL: ${{ secrets.VITE_IA_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
