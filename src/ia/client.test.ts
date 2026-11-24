@@ -119,3 +119,16 @@ describe('extraireAnalyse', () => {
     expect(JSON.parse((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).texte).toHaveLength(2000)
   })
 })
+
+describe('fournisseur saturé', () => {
+  it('distingue la limite du relais (429) du quota du fournisseur épuisé (503)', async () => {
+    const options = (statut: number) => ({ url: URL_IA, fetchFn: repond({ erreur: 'x' }, statut) as unknown as typeof fetch })
+    await expect(expliquer('semis', { a: 1 }, { b: 2 }, options(503))).rejects.toThrow(MESSAGES.sature)
+    await expect(extraireAnalyse('V 50', options(503))).rejects.toThrow(MESSAGES.sature)
+    await expect(extraireAnalyse('V 50', options(429))).rejects.toThrow(MESSAGES.tropDeDemandes)
+  })
+
+  it("ne parle plus du « service d'explication » : les messages servent aussi à la lecture d'analyse", () => {
+    for (const message of Object.values(MESSAGES)) expect(message).not.toMatch(/service d'explication/)
+  })
+})

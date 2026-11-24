@@ -58,3 +58,10 @@ describe('lireReponseExtraction', () => {
     expect(lireReponseExtraction('[46.3, 12.8]', analyse)).toEqual({ v1: null, ctc: null })
   })
 })
+
+describe('lireReponseExtraction, virgule décimale', () => {
+  it('accepte « 9,4 » sans confondre la virgule qui sépare les clés', () => {
+    expect(lireReponseExtraction('{"v1": 58, "ctc": 9,4}', 'T 9,4 V% 58')).toEqual({ v1: 58, ctc: 9.4 })
+    expect(lireReponseExtraction('{"v1":58,"ctc":9}', 'T 9 V% 58')).toEqual({ v1: 58, ctc: 9 })
+  })
+})

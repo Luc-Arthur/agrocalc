@@ -5,13 +5,15 @@ export type CalculateurIA = 'semis' | 'chaulage' | 'fumure' | 'conversions' | 'i
 
 export const DELAI_MAX_MS = 25_000
 
+// Messages communs à l'explication et à la lecture d'analyse : ils parlent donc du « service d'IA »
 export const MESSAGES = {
-  horsLigne: 'Vous êtes hors ligne : reconnectez-vous pour obtenir une explication.',
-  injoignable: "Impossible de joindre le service d'explication. Vérifiez votre connexion.",
+  horsLigne: "Vous êtes hors ligne : reconnectez-vous pour utiliser l'IA.",
+  injoignable: "Impossible de joindre le service d'IA. Vérifiez votre connexion.",
   tropDeDemandes: 'Trop de demandes : réessayez dans une minute.',
-  tropLong: "Le service d'explication met trop de temps à répondre. Réessayez plus tard.",
-  indisponible: "Le service d'explication est indisponible pour le moment.",
-  nonConfigure: "L'explication par IA n'est pas activée sur ce site.",
+  sature: "Le service d'IA est saturé pour le moment : réessayez plus tard.",
+  tropLong: "Le service d'IA met trop de temps à répondre. Réessayez plus tard.",
+  indisponible: "Le service d'IA est indisponible pour le moment.",
+  nonConfigure: "L'IA n'est pas activée sur ce site.",
 } as const
 
 /** Erreur dont le message est prêt à afficher. */
@@ -67,7 +69,9 @@ async function appelerRelais(chemin: '/expliquer' | '/extraire', corps: unknown,
     options.signal?.removeEventListener('abort', annulerDeLexterieur)
   }
 
+  // 429 : limite du relais (10/min par IP) ; 503 : quota du fournisseur d'IA épuisé
   if (reponse.status === 429) throw new ErreurIA(MESSAGES.tropDeDemandes)
+  if (reponse.status === 503) throw new ErreurIA(MESSAGES.sature)
   if (!reponse.ok) throw new ErreurIA(MESSAGES.indisponible)
   try {
     return await reponse.json()

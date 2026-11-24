@@ -43,7 +43,10 @@ describe('relais /expliquer', () => {
     const envoye = JSON.parse(init.body as string)
     expect(envoye.max_tokens).toBe(400)
     expect(envoye.messages[0]).toEqual({ role: 'system', content: PROMPT_SYSTEME })
-    expect(envoye.messages[1].content).toContain('- kgParHectare : 64.8')
+    // Chaque donnée arrive avec son libellé, son unité et la formule du calculateur
+    expect(envoye.messages[1].content).toContain('- Semences à prévoir (kg/ha) : 64,8')
+    expect(envoye.messages[1].content).toContain('- Population visée (plantes/ha) : 300')
+    expect(envoye.messages[1].content).toContain('Formule utilisée : kg/ha = (plantes/ha × PMG)')
   })
 
   it('répond au pré-vol CORS des origines autorisées seulement', async () => {
@@ -140,10 +143,52 @@ describe('relais /extraire', () => {
     expect((await traiter(requete({ methode: 'OPTIONS', chemin: '/extraire' }), env())).status).toBe(204)
   })
 
-  it('masque une erreur du fournisseur', async () => {
+  it('signale un fournisseur saturé (503) sans exposer sa réponse', async () => {
     const fetchLlm = vi.fn(async () => new Response(`quota ${CLE}`, { status: 429 }))
     const r = await traiter(requete({ chemin: '/extraire', corps: corps(analyse) }), env(), fetchLlm as unknown as typeof fetch)
-    expect(r.status).toBe(502)
+    expect(r.status).toBe(503)
     expect(await r.text()).not.toContain(CLE)
+  })
+})
+
+// Cas tirés du test réel sur FreeLLMAPI (24/11/2026)
+describe('réponses réelles de modèles', () => {
+  const choix = (content: string, finish_reason = 'stop') => llmRepond({ choices: [{ message: { content }, finish_reason }] })
+
+  it("refuse une explication coupée par max_tokens (raisonnement qui déborde)", async () => {
+    // Ce que la route « auto » a renvoyé : le brouillon du modèle, en anglais, coupé net
+    const brouillon = 'We need to explain in simple terms, max 120 words, what the result means. Let me count the words'
+    const r = await traiter(requete(), env(), choix(brouillon, 'length') as unknown as typeof fetch)
+    expect(r.status).toBe(502)
+    expect(await r.json()).toEqual({ erreur: "Réponse incomplète du service d'IA : réessayez." })
+  })
+
+  it('retire un bloc <think> et ne garde que la réponse', async () => {
+    const r = await traiter(requete(), env(), choix('<think>Je dois expliquer…</think>\n\nIl faut 64,8 kg/ha.') as unknown as typeof fetch)
+    expect(await r.json()).toEqual({ texte: 'Il faut 64,8 kg/ha.' })
+  })
+
+  it("refuse une réponse qui n'est qu'un raisonnement jamais refermé", async () => {
+    const r = await traiter(requete(), env(), choix('<think>Je dois expliquer le semis, voyons') as unknown as typeof fetch)
+    expect(r.status).toBe(502)
+  })
+
+  it('lit le JSON d\'extraction même avec une virgule décimale (mistral-small : « 9,4 »)', async () => {
+    const tableau = 'Prof. | pH | T | V%\n0-20 | 5,6 | 9,4 | 58'
+    const r = await traiter(
+      requete({ chemin: '/extraire', corps: JSON.stringify({ texte: tableau }) }),
+      env(),
+      choix('{"v1": 58, "ctc": 9,4}') as unknown as typeof fetch,
+    )
+    expect(await r.json()).toEqual({ v1: 58, ctc: 9.4 })
+  })
+
+  it("garde le JSON d'extraction même si la réponse est coupée après lui", async () => {
+    const r = await traiter(
+      requete({ chemin: '/extraire', corps: JSON.stringify({ texte: 'V 46,3 % ; T 12,8' }) }),
+      env(),
+      choix('{"v1": 46.3, "ctc": 12.8} Explication : la satu', 'length') as unknown as typeof fetch,
+    )
+    expect(await r.json()).toEqual({ v1: 46.3, ctc: 12.8 })
   })
 })

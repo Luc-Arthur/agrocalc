@@ -1,12 +1,14 @@
 // Appel au LLM (API compatible OpenAI : POST {LLM_BASE_URL}/chat/completions)
 import { lireReponseExtraction, type ValeursAnalyse } from './extraction'
+import { FICHES, ligneDonnee } from './libelles'
 import type { DemandeExplication } from './validation'
 
 export const PROMPT_SYSTEME =
   "Tu es un assistant agronomique. On te donne les données et le résultat d'un calculateur. " +
   'Explique en 120 mots maximum, simplement, ce que signifie ce résultat et comment il a été obtenu. ' +
   'Ne modifie jamais les chiffres et ne propose jamais une autre dose. ' +
-  'Termine par une phrase rappelant de valider avec un ingénieur agronome.'
+  'Termine par une phrase rappelant de valider avec un ingénieur agronome. ' +
+  'Réponds directement en français, en texte simple, sans titre, sans liste et sans montrer ton raisonnement.'
 
 export const DELAI_MAX_MS = 20_000
 export const MAX_TOKENS = 400
@@ -27,16 +29,24 @@ export class ErreurLlm extends Error {
   }
 }
 
-/** Message utilisateur : uniquement le nom du calculateur et des paires clé / nombre déjà validées. */
+/** Message utilisateur : le calculateur, sa formule et des données déjà validées, chacune avec son libellé et son unité. */
 export function construireMessage(d: DemandeExplication): string {
-  const lignes = (o: Record<string, number>) => Object.entries(o).map(([cle, valeur]) => `- ${cle} : ${valeur}`)
-  return [`Calculateur : ${d.calculateur}`, 'Données :', ...lignes(d.donnees), 'Résultat :', ...lignes(d.resultat)].join('\n')
+  const lignes = (o: Record<string, number>) => Object.entries(o).map(([cle, valeur]) => ligneDonnee(d.calculateur, cle, valeur))
+  return [
+    `Calculateur AgroCalc : ${d.calculateur}`,
+    `Formule utilisée : ${FICHES[d.calculateur].formule}`,
+    'Données saisies :',
+    ...lignes(d.donnees),
+    'Résultat calculé :',
+    ...lignes(d.resultat),
+  ].join('\n')
 }
 
 export const PROMPT_EXTRACTION =
   "Tu lis le texte d'une analyse de sol. Trouve la saturation par bases (V %, parfois « V% » ou « Saturação por bases ») " +
   "et la CTC à pH 7 (aussi notée T ou « CTC pH 7,0 »), en cmolc/dm³. " +
-  'Recopie les valeurs exactement comme elles sont écrites, sans les convertir ni les calculer. ' +
+  'Recopie les valeurs exactement comme elles sont écrites, sans les convertir ni les calculer, ' +
+  'en écrivant les décimales avec un point (9.4 et non 9,4). ' +
   "Si une valeur est absente, illisible ou dans une autre unité, mets null. " +
   'Réponds uniquement avec ce JSON, sans aucun autre texte : {"v1": nombre ou null, "ctc": nombre ou null}'
 
@@ -45,13 +55,29 @@ interface OptionsAppel {
   temperature: number
 }
 
+interface ReponseLlm {
+  texte: string
+  /** Vrai si le modèle a été coupé par max_tokens (finish_reason « length ») */
+  tronque: boolean
+}
+
+/**
+ * Retire le raisonnement que certains modèles écrivent dans la réponse elle-même :
+ * blocs <think>…</think>, ou bloc ouvert jamais refermé (réponse coupée en plein raisonnement).
+ */
+export function retirerRaisonnement(texte: string): string {
+  const sansBlocs = texte.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '')
+  const ouvert = sansBlocs.search(/<think(?:ing)?>/i)
+  return (ouvert === -1 ? sansBlocs : sansBlocs.slice(0, ouvert)).trim()
+}
+
 /** Envoie les messages au LLM et renvoie le texte de sa réponse ; toutes les erreurs deviennent des ErreurLlm sûres. */
 async function appelerLlm(
   messages: { role: 'system' | 'user'; content: string }[],
   config: ConfigLlm,
   options: OptionsAppel,
   fetchFn: typeof fetch,
-): Promise<string> {
+): Promise<ReponseLlm> {
   const controleur = new AbortController()
   const minuterie = setTimeout(() => controleur.abort(), DELAI_MAX_MS)
 
@@ -78,6 +104,8 @@ async function appelerLlm(
   if (!reponse.ok) {
     // On journalise le statut seulement : jamais le corps (il peut citer la requête ou la clé)
     console.error('LLM en erreur, statut', reponse.status)
+    // Quota du fournisseur épuisé : on le dit, sans détailler
+    if (reponse.status === 429) throw new ErreurLlm("Le service d'IA est saturé : réessayez plus tard.", 503)
     throw new ErreurLlm("Le service d'IA n'a pas pu répondre.", 502)
   }
 
@@ -87,13 +115,14 @@ async function appelerLlm(
   } catch {
     throw new ErreurLlm("Réponse inattendue du service d'IA.", 502)
   }
-  const texte = (json as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content
-  if (typeof texte !== 'string' || texte.trim() === '') throw new ErreurLlm("Réponse inattendue du service d'IA.", 502)
-  return texte.trim()
+  const choix = (json as { choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] })?.choices?.[0]
+  const brut = choix?.message?.content
+  if (typeof brut !== 'string') throw new ErreurLlm("Réponse inattendue du service d'IA.", 502)
+  return { texte: retirerRaisonnement(brut), tronque: choix?.finish_reason === 'length' }
 }
 
 export async function demanderExplication(demande: DemandeExplication, config: ConfigLlm, fetchFn: typeof fetch = fetch): Promise<string> {
-  const texte = await appelerLlm(
+  const { texte, tronque } = await appelerLlm(
     [
       { role: 'system', content: PROMPT_SYSTEME },
       { role: 'user', content: construireMessage(demande) },
@@ -102,18 +131,21 @@ export async function demanderExplication(demande: DemandeExplication, config: C
     { maxTokens: MAX_TOKENS, temperature: 0.2 },
     fetchFn,
   )
+  // Une réponse coupée (souvent un raisonnement qui a débordé) ou vide n'est jamais affichée
+  if (tronque || texte === '') throw new ErreurLlm("Réponse incomplète du service d'IA : réessayez.", 502)
   return texte.slice(0, LONGUEUR_MAX_TEXTE)
 }
 
 /** Repère V % et CTC dans le texte d'une analyse ; la réponse est revérifiée par lireReponseExtraction. */
 export async function extraireAnalyse(texteAnalyse: string, config: ConfigLlm, fetchFn: typeof fetch = fetch): Promise<ValeursAnalyse> {
-  const contenu = await appelerLlm(
+  const { texte: contenu } = await appelerLlm(
     [
       { role: 'system', content: PROMPT_EXTRACTION },
       { role: 'user', content: texteAnalyse },
     ],
     config,
-    { maxTokens: 60, temperature: 0 },
+    // Marge pour les modèles qui comptent leur raisonnement dans max_tokens ; seul le JSON est gardé
+    { maxTokens: 200, temperature: 0 },
     fetchFn,
   )
   return lireReponseExtraction(contenu, texteAnalyse)

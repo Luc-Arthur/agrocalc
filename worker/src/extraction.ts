@@ -49,7 +49,8 @@ export function lireReponseExtraction(contenu: string, texteAnalyse: string): Va
   if (!bloc) return vide
   let json: unknown
   try {
-    json = JSON.parse(bloc[0])
+    // Certains modèles écrivent « 9,4 » malgré la consigne : on accepte la virgule décimale
+    json = JSON.parse(bloc[0].replace(/(\d),(\d)/g, '$1.$2'))
   } catch {
     return vide
   }
