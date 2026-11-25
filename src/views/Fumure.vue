@@ -5,6 +5,7 @@ import BilanNutriments from '../components/calc/BilanNutriments.vue'
 import BoutonCopier from '../components/calc/BoutonCopier.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import NoteContexte from '../components/calc/NoteContexte.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { formater, formaterCourt, lireNombre } from '../calculs/format'
 import {
@@ -91,6 +92,7 @@ const resume = computed(() => {
 
     <div class="contents lg:grid lg:min-w-0 lg:gap-7">
       <EnTete index="03" titre="Fumure NPK" sous-titre="Engrais commercial à apporter, en kg par hectare" class="order-1 lg:order-none" />
+      <NoteContexte class="order-1 lg:order-none"><b class="text-ink">Méthode utilisée au Brésil</b>, à partir des besoins indiqués par une analyse de sol. Sans analyse, suivez les doses de la fiche technique de votre culture.</NoteContexte>
 
       <!-- Vos données -->
       <section class="order-3 lg:order-none" aria-labelledby="titre-donnees">

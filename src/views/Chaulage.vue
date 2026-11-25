@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import Avertissement from '../components/calc/Avertissement.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import NoteContexte from '../components/calc/NoteContexte.vue'
 import JaugeSaturation from '../components/calc/JaugeSaturation.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { calculerChaulage, verifierChaulage } from '../calculs/chaulage'
@@ -66,6 +67,7 @@ async function copier() {
 
     <div class="contents lg:grid lg:min-w-0 lg:gap-7">
       <EnTete index="02" titre="Chaulage" sous-titre="Besoin en calcaire, méthode de la saturation par bases" class="order-1 lg:order-none" />
+      <NoteContexte class="order-1 lg:order-none"><b class="text-ink">Méthode utilisée au Brésil</b>, à partir d'une analyse de sol. Le chaulage ne se justifie que sur un sol acide : sans analyse, demandez conseil à un technicien.</NoteContexte>
 
       <!-- Vos données -->
       <section class="order-3 lg:order-none" aria-labelledby="titre-donnees">
