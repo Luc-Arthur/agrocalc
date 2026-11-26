@@ -192,3 +192,31 @@ describe('réponses réelles de modèles', () => {
     expect(await r.json()).toEqual({ v1: 46.3, ctc: 12.8 })
   })
 })
+
+// FreeLLMAPI, route « auto » (26/11/2026) : le raisonnement est recopié au début de content
+describe('raisonnement recopié dans content', () => {
+  const reponse = (content: string, reasoning: string, finish_reason = 'stop') =>
+    llmRepond({ choices: [{ message: { content, reasoning }, finish_reason }] })
+  const raisonnement = 'We need to parse the table. The header row: Prof. | pH | T | V%.'
+
+  it('ne garde que ce qui suit le raisonnement', async () => {
+    const r = await traiter(requete(), env(), reponse(`${raisonnement}\n\nIl faut 64,8 kg/ha.`, raisonnement) as unknown as typeof fetch)
+    expect(await r.json()).toEqual({ texte: 'Il faut 64,8 kg/ha.' })
+  })
+
+  it("n'affiche rien quand content n'est que le raisonnement", async () => {
+    const r = await traiter(requete(), env(), reponse(raisonnement, raisonnement) as unknown as typeof fetch)
+    expect(r.status).toBe(502)
+  })
+
+  it("trouve le JSON d'extraction après le raisonnement, sans lire les nombres du raisonnement", async () => {
+    const texte = 'Prof. | pH | T | V%\n0-20 | 5,6 | 9,4 | 58'
+    const avecJson = `${raisonnement} {"v1": 5.6, "ctc": 0}`
+    const r = await traiter(
+      requete({ chemin: '/extraire', corps: JSON.stringify({ texte }) }),
+      env(),
+      reponse(`${avecJson}\n{"v1": 58, "ctc": 9.4}`, avecJson) as unknown as typeof fetch,
+    )
+    expect(await r.json()).toEqual({ v1: 58, ctc: 9.4 })
+  })
+})

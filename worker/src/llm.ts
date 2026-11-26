@@ -115,10 +115,13 @@ async function appelerLlm(
   } catch {
     throw new ErreurLlm("Réponse inattendue du service d'IA.", 502)
   }
-  const choix = (json as { choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] })?.choices?.[0]
+  const choix = (json as { choices?: { message?: { content?: unknown; reasoning?: unknown }; finish_reason?: unknown }[] })?.choices?.[0]
   const brut = choix?.message?.content
   if (typeof brut !== 'string') throw new ErreurLlm("Réponse inattendue du service d'IA.", 502)
-  return { texte: retirerRaisonnement(brut), tronque: choix?.finish_reason === 'length' }
+  // FreeLLMAPI recopie parfois le raisonnement (champ « reasoning ») au début de content : on ne garde que la suite
+  const raisonnement = choix?.message?.reasoning
+  const contenu = typeof raisonnement === 'string' && raisonnement !== '' && brut.startsWith(raisonnement) ? brut.slice(raisonnement.length) : brut
+  return { texte: retirerRaisonnement(contenu), tronque: choix?.finish_reason === 'length' }
 }
 
 export async function demanderExplication(demande: DemandeExplication, config: ConfigLlm, fetchFn: typeof fetch = fetch): Promise<string> {
