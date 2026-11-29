@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { construireMessage, retirerRaisonnement } from './llm'
+import { construireMessage, PROMPT_SYSTEME, promptSysteme, retirerRaisonnement } from './llm'
 import { ligneDonnee } from './libelles'
 
 describe('libellés envoyés au modèle', () => {
@@ -14,6 +14,16 @@ describe('libellés envoyés au modèle', () => {
 
   it('garde le nom brut d\'une clé inconnue', () => {
     expect(ligneDonnee('fumure', 'dose', 500)).toBe('- dose : 500')
+  })
+})
+
+describe('prompt système par calculateur', () => {
+  it('ajoute au chaulage que V₁ et V₂ ne sont jamais un pH', () => {
+    expect(promptSysteme('chaulage')).toBe(`${PROMPT_SYSTEME} V₁ et V₂ sont des saturations par bases en %, jamais un pH. Ne parle pas de pH.`)
+  })
+
+  it('garde le prompt commun pour un calculateur sans consigne', () => {
+    expect(promptSysteme('semis')).toBe(PROMPT_SYSTEME)
   })
 })
 

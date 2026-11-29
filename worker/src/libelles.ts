@@ -7,6 +7,8 @@ interface FicheCalculateur {
   formule: string
   /** Libellé, avec unité, de chaque clé connue */
   cles: Record<string, string>
+  /** Consigne propre à ce calculateur, ajoutée au prompt système */
+  consigne?: string
 }
 
 export const FICHES: Record<Calculateur, FicheCalculateur> = {
@@ -36,6 +38,8 @@ export const FICHES: Record<Calculateur, FicheCalculateur> = {
       tHaPur: 'Équivalent en calcaire à PRNT 100 % (t/ha)',
       totalT: 'Calcaire pour toute la parcelle (t)',
     },
+    // Même avec les libellés, un modèle a écrit « l'objectif de pH » pour V₂
+    consigne: 'V₁ et V₂ sont des saturations par bases en %, jamais un pH. Ne parle pas de pH.',
   },
   fumure: {
     formule: 'kg/ha de formule = besoin (kg/ha) × 100 ÷ teneur (%) ; la plus petite dose est retenue, le reste est complété par des engrais simples',

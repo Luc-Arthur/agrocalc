@@ -10,6 +10,12 @@ export const PROMPT_SYSTEME =
   'Termine par une phrase rappelant de valider avec un ingénieur agronome. ' +
   'Réponds directement en français, en texte simple, sans titre, sans liste et sans montrer ton raisonnement.'
 
+/** Prompt système d'un calculateur : le prompt commun, suivi de la consigne propre au calculateur s'il en a une. */
+export function promptSysteme(calculateur: DemandeExplication['calculateur']): string {
+  const consigne = FICHES[calculateur].consigne
+  return consigne ? `${PROMPT_SYSTEME} ${consigne}` : PROMPT_SYSTEME
+}
+
 export const DELAI_MAX_MS = 20_000
 export const MAX_TOKENS = 400
 const LONGUEUR_MAX_TEXTE = 2000
@@ -127,7 +133,7 @@ async function appelerLlm(
 export async function demanderExplication(demande: DemandeExplication, config: ConfigLlm, fetchFn: typeof fetch = fetch): Promise<string> {
   const { texte, tronque } = await appelerLlm(
     [
-      { role: 'system', content: PROMPT_SYSTEME },
+      { role: 'system', content: promptSysteme(demande.calculateur) },
       { role: 'user', content: construireMessage(demande) },
     ],
     config,
