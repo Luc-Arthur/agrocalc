@@ -4,10 +4,12 @@ import Avertissement from '../components/calc/Avertissement.vue'
 import BoutonCopier from '../components/calc/BoutonCopier.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import Pluviometre from '../components/calc/Pluviometre.vue'
 import { formater, formaterCourt, formaterDuree, lireNombre } from '../calculs/format'
 import { calculerIrrigation, stades, systemes, verifierIrrigation, type Systeme } from '../calculs/irrigation'
+import { arrondir } from '../ia/client'
 
 // Valeurs de départ : une journée d'été, une culture en floraison, arrosée par aspersion tous les 3 jours
 const saisie = reactive({
@@ -67,6 +69,25 @@ const duree = computed(() => (resultat.value ? formaterDuree(resultat.value.dure
 const jours = computed(() => {
   const n = donnees.value.intervalle
   return Number.isFinite(n) && n > 0 ? (n === 1 ? 'chaque jour' : `tous les ${formaterCourt(n, 1)} jours`) : ''
+})
+
+// Pour l'explication IA : les données saisies et le résultat arrondi comme à l'écran
+const donneesIA = computed(() =>
+  resultat.value ? { ...donnees.value, ...(volumeTotal.value !== null ? { surfaceHa: surface.value } : {}) } : null,
+)
+const resultatIA = computed(() => {
+  const r = resultat.value
+  if (!r) return null
+  return {
+    etcMmJour: arrondir(r.etc, 2),
+    lameNetteMm: arrondir(r.lameNette, 1),
+    lameBruteMm: arrondir(r.lameBrute, 1),
+    intensiteMmH: arrondir(r.intensite, 1),
+    // Durée affichée en minutes (formaterDuree) ; 0 si la pluie couvre le besoin
+    dureeMinutes: r.inutile ? 0 : Math.round(r.duree * 60),
+    volumeM3Ha: arrondir(r.volumeHa, 0),
+    ...(volumeTotal.value !== null ? { volumeTotalM3: arrondir(volumeTotal.value, 0) } : {}),
+  }
 })
 
 // Texte copié
@@ -227,6 +248,7 @@ const resume = computed(() => {
         </template>
 
         <BoutonCopier class="mt-[18px]" :texte="resume" />
+        <ExplicationIA class="mt-2" calculateur="irrigation" :donnees="donneesIA" :resultat="resultatIA" />
       </section>
       <Avertissement class="hidden lg:flex" />
     </div>

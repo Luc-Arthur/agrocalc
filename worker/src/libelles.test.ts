@@ -15,6 +15,12 @@ describe('libellés envoyés au modèle', () => {
   it('garde le nom brut d\'une clé inconnue', () => {
     expect(ligneDonnee('fumure', 'dose', 500)).toBe('- dose : 500')
   })
+
+  it('décrit aussi les clés de fumure, conversions et irrigation', () => {
+    expect(ligneDonnee('fumure', 'complementK', 25.5)).toBe('- Complément en chlorure de potassium, 60 % K₂O (kg/ha) : 25,5')
+    expect(ligneDonnee('conversions', 'surfaceAlqueirePaulista', 1)).toBe('- Surface (alqueires paulistas) : 1')
+    expect(ligneDonnee('irrigation', 'dureeMinutes', 115)).toBe("- Temps d'arrosage (minutes) : 115")
+  })
 })
 
 describe('prompt système par calculateur', () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { arrondir, DELAI_MAX_MS, expliquer, extraireAnalyse, MESSAGES, urlIA } from './client'
+import { arrondir, arrondirAuto, DELAI_MAX_MS, expliquer, extraireAnalyse, MESSAGES, urlIA } from './client'
 
 const URL_IA = 'https://relais.test/'
 const donnees = { v1: 40, v2: 70, ctc: 10, prnt: 80 }
@@ -11,6 +11,7 @@ const repond = (corps: unknown, statut = 200) =>
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('expliquer', () => {
@@ -77,12 +78,21 @@ describe('urlIA et arrondir', () => {
   it('nettoie l\'URL et considère une valeur vide comme absente', () => {
     expect(urlIA('https://agrocalc-ia.exemple.workers.dev//')).toBe('https://agrocalc-ia.exemple.workers.dev')
     expect(urlIA('')).toBeUndefined()
+    // Sans argument, urlIA lit VITE_IA_URL : on le vide pour ne pas dépendre d'un .env.local
+    vi.stubEnv('VITE_IA_URL', '')
     expect(urlIA(undefined)).toBeUndefined()
   })
 
   it('arrondit comme à l\'écran', () => {
     expect(arrondir(64.8259, 1)).toBe(64.8)
     expect(arrondir(16.2, 0)).toBe(16)
+  })
+
+  it('arrondit les conversions comme formaterAuto', () => {
+    expect(arrondirAuto(24_200.4)).toBe(24_200)
+    expect(arrondirAuto(242.46)).toBe(242.5)
+    expect(arrondirAuto(2.4249)).toBe(2.42)
+    expect(arrondirAuto(0.041_322)).toBe(0.0413)
   })
 })
 

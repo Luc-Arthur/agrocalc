@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import CarresSurface from '../components/calc/CarresSurface.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import GrilleSacs from '../components/calc/GrilleSacs.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { formaterAuto, lireNombre } from '../calculs/format'
@@ -16,6 +17,7 @@ import {
   type UniteRendement,
   type UniteSurface,
 } from '../calculs/conversions'
+import { arrondirAuto } from '../ia/client'
 
 // Valeurs de départ : un alqueire paulista, et une bonne récolte de soja
 const saisie = reactive({ surface: '1', rendement: '60', poidsSac: '60' })
@@ -41,6 +43,23 @@ const rendementValide = computed(() => !erreurRendement.value && !erreurPoidsSac
 const cibleRendement = computed<UniteRendement>(() => (deRendement.value === 'kgHa' ? 'scHa' : 'kgHa'))
 const versRendement = (u: UniteRendement) => convertirRendement(valeurRendement.value, deRendement.value, u, poidsSac.value)
 const autresRendement = computed(() => listeRendement.filter((u) => u !== deRendement.value && u !== cibleRendement.value))
+
+// Pour l'explication IA : une clé par unité (« surfaceAlqueirePaulista », « rendementScHa »), valeurs arrondies comme à l'écran
+const cle = (prefixe: string, u: string) => prefixe + u.charAt(0).toUpperCase() + u.slice(1)
+const donneesSurfaceIA = computed(() => (erreurSurface.value ? null : { [cle('surface', deSurface.value)]: valeurSurface.value }))
+const resultatSurfaceIA = computed(() =>
+  erreurSurface.value
+    ? null
+    : Object.fromEntries(listeSurface.filter((u) => u !== deSurface.value).map((u) => [cle('surface', u), arrondirAuto(versSurface(u))])),
+)
+const donneesRendementIA = computed(() =>
+  rendementValide.value ? { [cle('rendement', deRendement.value)]: valeurRendement.value, poidsSacKg: poidsSac.value } : null,
+)
+const resultatRendementIA = computed(() =>
+  rendementValide.value
+    ? Object.fromEntries(listeRendement.filter((u) => u !== deRendement.value).map((u) => [cle('rendement', u), arrondirAuto(versRendement(u))]))
+    : null,
+)
 
 const grosChiffre =
   'mono -ml-1.5 inline-block -rotate-[0.6deg] rounded-[3px] bg-marker px-2.5 pb-1 pt-0.5 text-[56px] font-semibold leading-[56px] tracking-[-0.04em] text-on-marker lg:text-[64px] lg:leading-[64px]'
@@ -91,6 +110,7 @@ const grosChiffre =
               <CarresSurface class="mt-5" :m2="versSurface('m2')" />
             </template>
             <p v-else class="text-[22px] font-bold leading-7">Entrez une surface pour la convertir.</p>
+            <ExplicationIA class="mt-4" calculateur="conversions" :donnees="donneesSurfaceIA" :resultat="resultatSurfaceIA" />
           </div>
         </section>
 
@@ -152,6 +172,7 @@ const grosChiffre =
               <GrilleSacs class="mt-5" :sacs="versRendement('scHa')" :poids-sac="poidsSac" />
             </template>
             <p v-else class="text-[22px] font-bold leading-7">Corrigez les champs signalés pour voir la conversion.</p>
+            <ExplicationIA class="mt-4" calculateur="conversions" :donnees="donneesRendementIA" :resultat="resultatRendementIA" />
           </div>
         </section>
       </div>

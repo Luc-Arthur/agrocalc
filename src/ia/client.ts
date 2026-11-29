@@ -117,3 +117,12 @@ export function arrondir(valeur: number, decimales: number): number {
   const facteur = 10 ** decimales
   return Math.round(valeur * facteur) / facteur
 }
+
+/** Arrondit comme formaterAuto (conversions) : 24 200 · 242,5 · 2,42 · 0,0413 */
+export function arrondirAuto(valeur: number): number {
+  const a = Math.abs(valeur)
+  if (a >= 1000) return arrondir(valeur, 0)
+  if (a >= 100) return arrondir(valeur, 1)
+  if (a >= 1) return arrondir(valeur, 2)
+  return Number(valeur.toPrecision(3))
+}

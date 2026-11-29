@@ -5,6 +5,7 @@ import BilanNutriments from '../components/calc/BilanNutriments.vue'
 import BoutonCopier from '../components/calc/BoutonCopier.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import NoteContexte from '../components/calc/NoteContexte.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import { formater, formaterCourt, lireNombre } from '../calculs/format'
@@ -18,6 +19,7 @@ import {
   nutriments,
   verifierFumure,
 } from '../calculs/fumure'
+import { arrondir } from '../ia/client'
 
 const POIDS_SAC = 50
 
@@ -63,6 +65,33 @@ const dosesDetaillees = computed(() => {
   return nutriments
     .filter((x) => r.dosesParNutriment[x] !== undefined)
     .map((x) => ({ x, besoin: donnees.value.besoins[x], teneur: f[x], dose: r.dosesParNutriment[x]!, retenue: x === r.limitant }))
+})
+
+// Pour l'explication IA : les données saisies et le résultat arrondi comme à l'écran
+const donneesIA = computed(() => {
+  const f = donnees.value.formule
+  if (!resultat.value || !f) return null
+  const b = donnees.value.besoins
+  return {
+    besoinN: b.n,
+    besoinP: b.p,
+    besoinK: b.k,
+    teneurN: f.n,
+    teneurP: f.p,
+    teneurK: f.k,
+    ...(total.value !== null ? { surfaceHa: surface.value } : {}),
+  }
+})
+const resultatIA = computed(() => {
+  const r = resultat.value
+  if (!r) return null
+  return {
+    doseKgHa: arrondir(r.dose, 0),
+    sacsParHa: arrondir(r.dose / POIDS_SAC, 1),
+    ...Object.fromEntries(complements.value.map((c) => [`complement${c.x.toUpperCase()}`, arrondir(c.kg, 1)])),
+    ...Object.fromEntries(surplus.value.map((s) => [`exces${s.x.toUpperCase()}`, arrondir(s.kg, 1)])),
+    ...(total.value !== null ? { totalKg: arrondir(total.value, 0) } : {}),
+  }
 })
 
 // Texte copié
@@ -195,6 +224,7 @@ const resume = computed(() => {
         </template>
 
         <BoutonCopier class="mt-[18px]" :texte="resume" />
+        <ExplicationIA class="mt-2" calculateur="fumure" :donnees="donneesIA" :resultat="resultatIA" />
       </section>
       <Avertissement class="hidden lg:flex" />
     </div>
