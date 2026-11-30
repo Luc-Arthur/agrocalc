@@ -13,10 +13,10 @@ export const calculateurs: Calculateur[] = [
   {
     slug: 'semis',
     index: '01',
-    titre: 'Semis',
-    description: 'kg de semences par hectare',
-    unite: 'kg/ha',
-    formule: 'kg/ha = (pl/ha × PMG) ÷ (10⁶ × G × P)',
+    titre: 'Densité de semis',
+    description: 'plants par hectare et semences à prévoir, en ligne ou en poquets',
+    unite: 'pl/ha',
+    formule: 'pl/ha = poquets/ha × plants gardés',
     disponible: true,
   },
   {

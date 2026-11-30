@@ -38,14 +38,15 @@ const avecSurface = computed(() => !!resultat.value && saisie.surface.trim() !==
 
 const kg = computed(() => (resultat.value ? formater(resultat.value.kgParHectare, 1) : '—'))
 const entier = (v: number) => formater(Math.round(v))
+const densite = computed(() => (resultat.value ? entier(resultat.value.plantsParHectare) : '—'))
 
 const resume = computed(() => {
   if (!resultat.value) return ''
   const r = resultat.value
   const d = donnees.value
   return [
-    `Semis en poquets (${culturesPoquets[culture.value].nom.toLowerCase()}) : ${kg.value} kg de semences/ha`,
-    `${entier(r.poquetsParHectare)} poquets/ha · ${entier(r.plantsParHectare)} plants/ha après démariage`,
+    `Densité de semis (${culturesPoquets[culture.value].nom.toLowerCase()}, en poquets) : ${densite.value} plants/ha après démariage`,
+    `${entier(r.poquetsParHectare)} poquets/ha · ${kg.value} kg de semences/ha`,
     avecSurface.value ? `Pour ${formaterCourt(surface.value)} ha : ${formater(r.kgParHectare * surface.value, 1)} kg de semences, ${entier(r.poquetsParHectare * surface.value)} poquets` : '',
     `${formaterCourt(d.entreLignes)} × ${formaterCourt(d.entrePoquets)} cm · ${d.grainesParPoquet} graines par poquet, ${d.plantsGardes} gardés · PMG ${formaterCourt(d.pmg)} g`,
     'Calculé avec AgroCalc : https://luc-arthur.github.io/agrocalc/#/semis/poquets',
@@ -74,7 +75,7 @@ async function copier() {
     <ListeCalculateurs />
 
     <div class="contents lg:grid lg:min-w-0 lg:gap-7">
-      <EnTete index="01" titre="Semis en poquets" sous-titre="Semis à la main : poquets, démariage et semences à prévoir" class="order-1 lg:order-none" />
+      <EnTete index="01" titre="Densité de semis" sous-titre="Semis en poquets : plants par hectare après démariage" class="order-1 lg:order-none" />
       <ModeSemis actif="poquets" class="order-1 lg:order-none" />
 
       <!-- Vos données -->
@@ -95,7 +96,7 @@ async function copier() {
           </div>
           <ChampNombre id="entre-lignes" v-model="saisie.entreLignes" label="Entre les lignes" unite="cm" :erreur="erreurs.entreLignes" />
           <ChampNombre id="entre-poquets" v-model="saisie.entrePoquets" label="Entre les poquets" aide="sur la ligne" unite="cm" :erreur="erreurs.entrePoquets" />
-          <ChampNombre id="graines" v-model="saisie.grainesParPoquet" label="Graines par poquet" unite="graines" :erreur="erreurs.grainesParPoquet" />
+          <ChampNombre id="graines" v-model="saisie.grainesParPoquet" label="Graines par poquet" unite="graines" indication="2 à 3 selon la qualité de la semence : plus elle germe mal, plus on en met." :erreur="erreurs.grainesParPoquet" />
           <ChampNombre id="plants" v-model="saisie.plantsGardes" label="Plants gardés au démariage" unite="plants" :erreur="erreurs.plantsGardes" />
           <ChampNombre id="pmg" v-model="saisie.pmg" label="Poids de mille grains" aide="PMG" unite="g" indication="Moyenne indicative : pesez 1 000 graines de votre lot pour plus de précision." :erreur="erreurs.pmg" />
           <ChampNombre id="surface" v-model="saisie.surface" label="Surface à emblaver" aide="facultatif" unite="ha" indication="Pour connaître les totaux de la parcelle." :erreur="erreurSurface" />
@@ -106,17 +107,18 @@ async function copier() {
       <section class="order-4 border-2 border-ink bg-paper-2 p-5 lg:order-none" aria-labelledby="titre-formule">
         <h2 id="titre-formule" class="kicker">Formule</h2>
         <p class="mono mt-3 border-[1.5px] border-line bg-paper px-3.5 py-3 text-base font-semibold leading-[26px] [overflow-wrap:anywhere]">
-          poquets/ha = 100 000 000 ÷ (entre lignes × entre poquets)<br />kg/ha = poquets × graines par poquet × PMG ÷ 1 000 000
+          poquets/ha = 100 000 000 ÷ (entre lignes × entre poquets)<br />plants/ha = poquets/ha × plants gardés<br />kg/ha = poquets × graines par poquet × PMG ÷ 1 000 000
         </p>
         <p v-if="resultat" class="mono mt-3 text-base leading-[26px] text-ink-2 [overflow-wrap:anywhere]">
           = 100 000 000 ÷ ({{ formaterCourt(donnees.entreLignes) }} × {{ formaterCourt(donnees.entrePoquets) }}) = {{ entier(resultat.poquetsParHectare) }} poquets<br />
+          = {{ entier(resultat.poquetsParHectare) }} × {{ donnees.plantsGardes }} = <b class="highlight font-semibold">{{ densite }} plants/ha</b><br />
           = {{ entier(resultat.poquetsParHectare) }} × {{ donnees.grainesParPoquet }} × {{ formaterCourt(donnees.pmg) }} ÷ 1 000 000 =
-          <b class="highlight font-semibold">{{ kg }} kg/ha</b>
+          <b class="font-semibold text-ink">{{ kg }} kg/ha</b>
         </p>
         <p class="mt-3 text-base leading-6">
           Un hectare fait 100 m × 100 m, soit 100 millions de cm². Chaque poquet occupe un rectangle « entre lignes × entre poquets ».
           On sème plusieurs graines par poquet pour compenser celles qui ne lèvent pas, puis on démarie : les plants en trop sont arrachés
-          pour ne garder que les plus vigoureux.
+          pour ne garder que les plus vigoureux, en général 2 par poquet. La densité s'exprime donc en plants par hectare, après démariage.
         </p>
       </section>
     </div>
@@ -125,15 +127,15 @@ async function copier() {
     <div class="order-2 grid gap-4 lg:sticky lg:top-24 lg:order-none">
       <section class="panel p-5 lg:p-7" aria-live="polite" aria-labelledby="titre-resultat">
         <p class="flex justify-between gap-2">
-          <span id="titre-resultat" class="kicker">Semences à prévoir</span>
+          <span id="titre-resultat" class="kicker">Densité après démariage</span>
           <span class="kicker">{{ culturesPoquets[culture].nom }}</span>
         </p>
         <p class="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span
-            class="mono -ml-1.5 inline-block -rotate-[0.6deg] rounded-[3px] bg-marker px-2.5 pb-1 pt-0.5 text-[76px] font-semibold leading-[72px] tracking-[-0.04em] text-on-marker lg:text-[104px] lg:leading-[100px]"
-            >{{ kg }}</span
+            class="mono -ml-1.5 inline-block -rotate-[0.6deg] rounded-[3px] bg-marker px-2.5 pb-1 pt-0.5 text-[64px] font-semibold leading-[64px] tracking-[-0.04em] text-on-marker lg:text-[84px] lg:leading-[84px]"
+            >{{ densite }}</span
           >
-          <span class="mono text-[22px] font-semibold lg:text-[26px]">kg/ha<small class="block text-[15px] font-medium text-ink-2">semences</small></span>
+          <span class="mono text-[22px] font-semibold lg:text-[26px]">plants/ha<small class="block text-[15px] font-medium text-ink-2">{{ donnees.plantsGardes }} par poquet</small></span>
         </p>
 
         <dl v-if="resultat" class="mt-4 border-t-[1.5px] border-dashed border-line">
@@ -142,12 +144,12 @@ async function copier() {
             <dd class="mono text-lg font-semibold">{{ entier(resultat.poquetsParHectare) }}</dd>
           </div>
           <div class="result-row">
-            <dt>Plants après démariage</dt>
-            <dd class="mono text-lg font-semibold">{{ entier(resultat.plantsParHectare) }} <span class="text-ink-2">/ha</span></dd>
-          </div>
-          <div class="result-row">
             <dt>Graines à semer</dt>
             <dd class="mono text-lg font-semibold">{{ entier(resultat.grainesParHectare) }} <span class="text-ink-2">/ha</span></dd>
+          </div>
+          <div class="result-row">
+            <dt>Semences à prévoir</dt>
+            <dd class="mono text-lg font-semibold">{{ kg }} <span class="text-ink-2">kg/ha</span></dd>
           </div>
           <template v-if="avecSurface">
             <div class="result-row">
