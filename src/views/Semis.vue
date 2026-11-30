@@ -4,6 +4,7 @@ import Avertissement from '../components/calc/Avertissement.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
+import ModeSemis from '../components/calc/ModeSemis.vue'
 import { formater, lireNombre } from '../calculs/format'
 import { calculerSemis, cultures, verifierSemis, type Culture } from '../calculs/semis'
 
@@ -81,6 +82,7 @@ async function partager() {
 
     <div class="contents lg:grid lg:min-w-0 lg:gap-7">
       <EnTete index="01" titre="Semis" sous-titre="Densité de semis, en kg de semences par hectare" class="order-1 lg:order-none" />
+      <ModeSemis actif="ligne" class="order-1 lg:order-none" />
 
       <!-- Vos données -->
       <section class="order-3 lg:order-none" aria-labelledby="titre-donnees">

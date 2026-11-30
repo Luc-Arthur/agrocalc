@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import Accueil from './views/Accueil.vue'
 import EnConstruction from './views/EnConstruction.vue'
 import Semis from './views/Semis.vue'
+import SemisPoquets from './views/SemisPoquets.vue'
 import Chaulage from './views/Chaulage.vue'
 import Fumure from './views/Fumure.vue'
 import { calculateurs } from './calculateurs'
@@ -12,6 +13,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'accueil', component: Accueil },
     { path: '/semis', name: 'semis', component: Semis },
+    { path: '/semis/poquets', name: 'semis-poquets', component: SemisPoquets },
     { path: '/chaulage', name: 'chaulage', component: Chaulage },
     { path: '/fumure', name: 'fumure', component: Fumure },
     ...calculateurs
