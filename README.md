@@ -1,6 +1,6 @@
 # 🌱 AgroCalc
 
-Calculateurs agronomiques en ligne : **semis, chaulage, fumure NPK et conversions d'unités**. On entre ses valeurs, le résultat s'affiche tout de suite, avec la formule utilisée.
+Calculateurs agronomiques en ligne : **densité de semis (en ligne ou en poquets), chaulage, fumure NPK et conversions d'unités**. On entre ses valeurs, le résultat s'affiche tout de suite, avec la formule utilisée.
 
 🔗 **Démo :** [luc-arthur.github.io/agrocalc](https://luc-arthur.github.io/agrocalc/)
 
@@ -11,7 +11,8 @@ Calculateurs agronomiques en ligne : **semis, chaulage, fumure NPK et conversion
 ## 🗺️ Feuille de route
 
 - [x] Structure de l'application et mise en ligne automatique sur GitHub Pages
-- [x] Semis : kg de semences par hectare, graines par mètre de rang
+- [x] Densité de semis en ligne : kg de semences par hectare, graines par mètre de rang
+- [x] Densité de semis en poquets : plants par hectare après démariage, préréglages béninois (maïs, sorgho, niébé, arachide) — suite au retour d'un ingénieur agronome
 - [x] Chaulage : t de calcaire par hectare (saturation par bases), jauge de saturation
 - [x] Fumure NPK : kg d'engrais commercial par hectare, compléments en engrais simples, bilan par nutriment
 - [ ] Conversions : hectare, m², alqueire, sacs par hectare
