@@ -1,7 +1,7 @@
 // Client du relais IA (worker/) : demande l'explication d'un résultat déjà calculé.
 // L'IA n'apporte que du texte : les chiffres affichés viennent toujours de src/calculs/.
 
-export type CalculateurIA = 'semis' | 'chaulage' | 'fumure' | 'conversions' | 'irrigation'
+export type CalculateurIA = 'semis' | 'poquets' | 'chaulage' | 'fumure' | 'conversions' | 'irrigation'
 
 export const DELAI_MAX_MS = 25_000
 

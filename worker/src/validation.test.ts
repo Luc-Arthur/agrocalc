@@ -9,7 +9,7 @@ const valide = {
 
 describe('validerDemande', () => {
   it('accepte une demande correcte pour chacun des cinq calculateurs', () => {
-    for (const calculateur of ['semis', 'chaulage', 'fumure', 'conversions', 'irrigation']) {
+    for (const calculateur of ['semis', 'poquets', 'chaulage', 'fumure', 'conversions', 'irrigation']) {
       const v = validerDemande({ ...valide, calculateur })
       expect(v.ok).toBe(true)
     }

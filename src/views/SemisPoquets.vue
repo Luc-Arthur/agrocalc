@@ -3,10 +3,12 @@ import { computed, reactive, ref } from 'vue'
 import Avertissement from '../components/calc/Avertissement.vue'
 import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
+import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
 import ModeSemis from '../components/calc/ModeSemis.vue'
 import { formater, formaterCourt, lireNombre } from '../calculs/format'
 import { calculerPoquets, culturesPoquets, verifierPoquets, type CulturePoquets } from '../calculs/poquets'
+import { arrondir } from '../ia/client'
 
 // Départ : maïs selon la fiche INRAB
 const culture = ref<CulturePoquets>('mais')
@@ -54,6 +56,21 @@ const resume = computed(() => {
     .filter(Boolean)
     .join('\n')
 })
+
+// Données envoyées à l'IA : uniquement des nombres, arrondis comme à l'écran
+const donneesIA = computed(() =>
+  resultat.value ? { ...donnees.value, ...(avecSurface.value ? { surfaceHa: surface.value } : {}) } : null,
+)
+const resultatIA = computed(() =>
+  resultat.value
+    ? {
+        poquetsParHectare: arrondir(resultat.value.poquetsParHectare, 0),
+        plantsParHectare: arrondir(resultat.value.plantsParHectare, 0),
+        grainesParHectare: arrondir(resultat.value.grainesParHectare, 0),
+        kgParHectare: arrondir(resultat.value.kgParHectare, 1),
+      }
+    : null,
+)
 
 const copie = ref(false)
 async function copier() {
@@ -176,6 +193,7 @@ async function copier() {
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" /><path d="M15 9V4H4v11h5" /></svg>
           {{ copie ? 'Copié' : 'Copier le résultat' }}
         </button>
+        <ExplicationIA class="mt-2" calculateur="poquets" :donnees="donneesIA" :resultat="resultatIA" />
       </section>
       <Avertissement class="hidden lg:flex" />
     </div>

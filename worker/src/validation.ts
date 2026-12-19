@@ -2,7 +2,7 @@
 // Les noms de clés finissent dans le prompt : on les limite à des identifiants simples
 // pour qu'aucun texte libre (et donc aucune instruction) ne puisse y passer.
 
-export const CALCULATEURS = ['semis', 'chaulage', 'fumure', 'conversions', 'irrigation'] as const
+export const CALCULATEURS = ['semis', 'poquets', 'chaulage', 'fumure', 'conversions', 'irrigation'] as const
 export type Calculateur = (typeof CALCULATEURS)[number]
 
 export const TAILLE_MAX_CORPS = 4096 // octets

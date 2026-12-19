@@ -26,6 +26,23 @@ export const FICHES: Record<Calculateur, FicheCalculateur> = {
       partViablePourcent: 'Part de semences viables, germination × pureté (%)',
     },
   },
+  poquets: {
+    formule: 'poquets/ha = 100 000 000 ÷ (entre lignes × entre poquets), écartements en cm ; densité (plants/ha) = poquets/ha × plants gardés au démariage ; semences (kg/ha) = poquets/ha × graines par poquet × PMG ÷ 1 000 000',
+    cles: {
+      entreLignes: 'Écartement entre les lignes (cm)',
+      entrePoquets: 'Écartement entre les poquets sur la ligne (cm)',
+      grainesParPoquet: 'Graines semées par poquet',
+      plantsGardes: 'Plants gardés par poquet au démariage',
+      pmg: 'Poids de mille grains, PMG (g)',
+      surfaceHa: 'Surface à emblaver (ha)',
+      poquetsParHectare: 'Poquets par hectare',
+      plantsParHectare: 'Densité après démariage (plants/ha)',
+      grainesParHectare: 'Graines à semer par hectare',
+      kgParHectare: 'Semences à prévoir (kg/ha)',
+    },
+    consigne:
+      "Semis manuel en poquets, courant au Bénin : on sème plusieurs graines par trou puis on démarie. La densité s'exprime en plants par hectare après démariage. Le nombre de graines par poquet dépend de la qualité de la semence.",
+  },
   chaulage: {
     formule: 'NC (t/ha) = (V₂ − V₁) × CTC ÷ PRNT, pour la couche 0–20 cm (méthode de la saturation par bases)',
     cles: {
