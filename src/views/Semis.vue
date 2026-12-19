@@ -5,6 +5,7 @@ import ChampNombre from '../components/calc/ChampNombre.vue'
 import EnTete from '../components/calc/EnTete.vue'
 import ExplicationIA from '../components/calc/ExplicationIA.vue'
 import ListeCalculateurs from '../components/calc/ListeCalculateurs.vue'
+import ModeSemis from '../components/calc/ModeSemis.vue'
 import { formater, lireNombre } from '../calculs/format'
 import { calculerSemis, cultures, verifierSemis, type Culture } from '../calculs/semis'
 import { arrondir } from '../ia/client'
@@ -80,7 +81,7 @@ const partageDisponible = typeof navigator !== 'undefined' && 'share' in navigat
 async function partager() {
   if (!resume.value) return
   try {
-    await navigator.share({ title: 'AgroCalc · Semis', text: resume.value })
+    await navigator.share({ title: 'AgroCalc · Densité de semis', text: resume.value })
   } catch {
     // Partage annulé par l'utilisateur : rien à faire
   }
@@ -94,7 +95,8 @@ async function partager() {
     <ListeCalculateurs />
 
     <div class="contents lg:grid lg:min-w-0 lg:gap-7">
-      <EnTete index="01" titre="Semis" sous-titre="Densité de semis, en kg de semences par hectare" class="order-1 lg:order-none" />
+      <EnTete index="01" titre="Densité de semis" sous-titre="Semis en ligne : semences à prévoir pour la population visée" class="order-1 lg:order-none" />
+      <ModeSemis actif="ligne" class="order-1 lg:order-none" />
 
       <!-- Vos données -->
       <section class="order-3 lg:order-none" aria-labelledby="titre-donnees">
